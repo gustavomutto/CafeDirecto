@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
+import '../../../core/security/secure_screen.dart';
 import '../../../core/constants/catalog.dart';
 import '../../../core/constants/phrases.dart';
 import '../../../domain/entities/entities.dart';
@@ -55,7 +56,7 @@ class _ChatRoomView extends StatefulWidget {
   State<_ChatRoomView> createState() => _ChatRoomViewState();
 }
 
-class _ChatRoomViewState extends State<_ChatRoomView> {
+class _ChatRoomViewState extends State<_ChatRoomView> with SecureScreenMixin {
   final _text = TextEditingController();
   final stt.SpeechToText _speech = stt.SpeechToText();
   bool _listening = false;

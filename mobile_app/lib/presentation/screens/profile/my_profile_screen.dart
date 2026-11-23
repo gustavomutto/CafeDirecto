@@ -1,6 +1,7 @@
 // Pestaña "Mi finca" / "Mi perfil": el perfil propio + editar, comisiones y cerrar sesión.
 import 'package:flutter/material.dart';
 
+import '../../../core/security/secure_screen.dart';
 import '../../providers/app_context.dart';
 import '../../widgets/common.dart';
 import 'user_profile_screen.dart';
@@ -72,7 +73,8 @@ class MyProfileScreen extends StatelessWidget {
     bool busy = false;
     // El idioma se lee antes: después de eliminar ya no hay usuario.
     final done = app.tr('Tu cuenta fue eliminada', 'Your account was deleted');
-    final deleted = await showDialog<bool>(
+    // H-08: el diálogo pide la contraseña; se protege contra capturas mientras está abierto.
+    final deleted = await SecureScreen.during(() => showDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => StatefulBuilder(
@@ -139,7 +141,7 @@ class MyProfileScreen extends StatelessWidget {
           );
         },
       ),
-    );
+    ));
     pass.dispose();
     if (deleted == true) {
       await _dialogClosed();
