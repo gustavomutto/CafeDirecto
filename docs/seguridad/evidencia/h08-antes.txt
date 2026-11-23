@@ -1,0 +1,10 @@
+H-08 ANTES (commit e731dd0) · MainActivity.kt sin FLAG_SECURE
+
+package com.cafedirecto.cafe_directo
+
+import io.flutter.embedding.android.FlutterActivity
+
+class MainActivity : FlutterActivity()
+
+grep FLAG_SECURE en mobile_app/ (e731dd0):
+0 coincidencias

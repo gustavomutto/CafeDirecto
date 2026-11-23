@@ -10,7 +10,7 @@ Tarea de Programación Móvil: auditoría de CaféDirecto, corrección de hallaz
 | `herramientas/secret-scan.py` | Busca secretos en todo el historial de Git |
 | `herramientas/security-check.mjs` | Repite los ataques H-01 y H-02 contra la API local y dice si siguen abiertos |
 
-Cada corrección está en un commit cuyo mensaje empieza con su ID (`H-01` … `H-07`).
+Cada corrección está en un commit cuyo mensaje empieza con su ID (`H-01` … `H-08`).
 
 ## Repetir las verificaciones
 
