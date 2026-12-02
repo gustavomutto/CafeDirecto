@@ -1,6 +1,7 @@
 // Bienvenida, inicio de sesión y registro de usuarios reales (RF-01).
 import 'package:flutter/material.dart';
 
+import '../../../core/security/secure_screen.dart';
 import '../../../core/utils/validators.dart';
 import '../../../domain/entities/user.dart';
 import '../market/market_widgets.dart';
@@ -83,7 +84,7 @@ class LoginScreen extends StatefulWidget {
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+class _LoginScreenState extends State<LoginScreen> with SecureScreenMixin {
   final _email = TextEditingController();
   final _pass = TextEditingController();
   bool _busy = false;
@@ -158,7 +159,7 @@ class ForgotPasswordScreen extends StatefulWidget {
   State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
 }
 
-class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
+class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> with SecureScreenMixin {
   late final _email = TextEditingController(text: widget.email);
   final _code = TextEditingController();
   final _pass = TextEditingController();
@@ -267,7 +268,7 @@ class RegisterScreen extends StatefulWidget {
   State<RegisterScreen> createState() => _RegisterScreenState();
 }
 
-class _RegisterScreenState extends State<RegisterScreen> {
+class _RegisterScreenState extends State<RegisterScreen> with SecureScreenMixin {
   String? role;
   String lang = 'es';
   final c = <String, TextEditingController>{

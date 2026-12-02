@@ -19,6 +19,7 @@ Base: `https://cafedirecto-production.up.railway.app` · JSON en UTF-8 · versi�
 | --- | --- | --- |
 | GET 🔓 | `/` | Versión y traductor activo |
 | GET 🔓 | `/health` | Comprueba la base de datos (lo usa Railway) |
+| GET 🔓 | `/app/version` | `{ latest, minimum, url }`: última versión de la app (último Release de GitHub con APK) y mínima permitida (`APP_MIN_VERSION`) |
 | GET 🔓 | `/privacy` (`/privacidad`) | Política de privacidad y cómo eliminar la cuenta (para Google Play) |
 
 ## Cuenta

@@ -1,6 +1,7 @@
 // Detalle del acuerdo: estado del pedido y calificaciones.
 import 'package:flutter/material.dart';
 
+import '../../../core/security/secure_screen.dart';
 import '../../../core/constants/catalog.dart';
 import '../../../domain/entities/entities.dart';
 import '../../../domain/repositories/agreement_repository.dart';
@@ -14,8 +15,11 @@ class OrderDetailScreen extends StatelessWidget {
   final int agreementId;
   const OrderDetailScreen({super.key, required this.agreementId});
 
+  // H-08: el detalle muestra precios y datos del acuerdo; se protege contra capturas.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => SecureArea(child: Builder(builder: _build));
+
+  Widget _build(BuildContext context) {
     final app = context.app;
     final p = context.pal;
 

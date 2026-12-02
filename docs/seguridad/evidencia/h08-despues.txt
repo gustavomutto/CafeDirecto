@@ -1,0 +1,11 @@
+H-08 DESPUÉS (commit 8e84330)
+
+Canal nativo en classes.dex del APK de lanzamiento:
+  classes.dex: cafedirecto/pantalla_segura -> 1
+  classes2.dex: cafedirecto/pantalla_segura -> 0
+
+flutter test test/secure_screen_test.dart:
+00:00 +0: una pantalla sensible activa la protección y la quita al cerrarse
+00:00 +1: con dos pantallas abiertas, la protección sigue hasta cerrar la última
+00:01 +2: un diálogo protegido quita la protección aunque falle
+00:01 +3: All tests passed!

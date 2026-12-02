@@ -29,12 +29,30 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      # Versión fija de Flutter: así una versión nueva no rompe la revisión de un día para otro.
+      # (Flutter 3.50 marcó package:flutter/material.dart como obsoleto y el análisis estricto falló
+      # en todas las ramas.) Para subir de versión: cambiar aquí, correr flutter analyze y corregir.
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: '3.47.9'
           cache: true
       - run: echo "::notice::$(flutter --version | head -1)"
       - run: flutter pub get
+
+      # Al publicar un Release, la etiqueta (v3.3.0) debe coincidir con la versión de pubspec.yaml:
+      # el aviso de actualización de la app compara esa versión con la del Release.
+      - name: Versión del Release
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          app=$(grep -E '^version:' pubspec.yaml | sed -E 's/version: *([0-9.]+).*/\1/')
+          if [ "${TAG#v}" != "$app" ]; then
+            echo "::error title=Versión::La etiqueta $TAG no coincide con la versión de pubspec.yaml ($app). Sube la versión en pubspec.yaml o usa la etiqueta v$app."
+            exit 1
+          fi
+          echo "::notice title=Versión::$app"
 
       # Cada paso publica sus problemas en UNA anotación (se ve en el resumen de la ejecución
       # y por la API de GitHub), además del registro completo.
@@ -60,10 +78,42 @@ jobs:
           fi
           exit $code
 
+      # Firma de lanzamiento (H-04). Con los secretos del repositorio se firma con la clave propia.
+      # Al publicar un Release es obligatoria: un APK público no va firmado con la clave de depuración.
+      # Secretos (Settings → Secrets and variables → Actions): ANDROID_KEYSTORE_BASE64,
+      # ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS y ANDROID_KEY_PASSWORD (ver docs/PUBLICAR_EN_PLAY.md).
+      - name: Clave de firma
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > android/cafedirecto-release.jks
+            {
+              echo "storePassword=$KEYSTORE_PASSWORD"
+              echo "keyPassword=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+              echo "keyAlias=${KEY_ALIAS:-cafedirecto}"
+              echo "storeFile=../cafedirecto-release.jks"
+            } > android/key.properties
+            echo "::notice title=Firma::APK firmado con la clave de lanzamiento"
+          elif [ "$EVENT" = "release" ]; then
+            echo "::error title=Firma::Faltan los secretos ANDROID_KEYSTORE_BASE64 y ANDROID_KEYSTORE_PASSWORD. Un Release no se publica con la clave de depuración."
+            exit 1
+          else
+            echo "::warning title=Firma::Sin clave de lanzamiento: este APK de prueba va firmado con la clave de depuración"
+          fi
+
       - name: Construir APK
+        env:
+          REQUIRE_RELEASE_SIGNING: ${{ github.event_name == 'release' }}
         run: |
           set +e
-          flutter build apk --release > build.txt 2>&1
+          # --obfuscate: los nombres de clases y funciones de Dart no quedan legibles en el APK (H-03).
+          # Los símbolos para leer los errores quedan aparte, en build/symbols (no van dentro del APK).
+          flutter build apk --release --obfuscate --split-debug-info=build/symbols > build.txt 2>&1
           code=$?
           cat build.txt
           if [ $code -ne 0 ]; then
@@ -77,6 +127,14 @@ jobs:
           name: cafedirecto-apk
           path: mobile_app/build/app/outputs/flutter-apk/app-release.apk
           retention-days: 14
+
+      # Símbolos de la versión ofuscada: sin ellos los errores se ven como nombres sin sentido.
+      #   flutter symbolize -i <error.txt> -d app.android-arm64.symbols
+      - uses: actions/upload-artifact@v6
+        with:
+          name: cafedirecto-simbolos
+          path: mobile_app/build/symbols
+          retention-days: 90
 
       # Al publicar un Release (GitHub → Releases → Draft a new release → etiqueta v3.1.1 → Publish)
       # se adjunta el APK. Enlace fijo para descargar siempre la última versión, sin cuenta de GitHub:
@@ -95,8 +153,9 @@ jobs:
           1. Desde el celular, toca **CafeDirecto.apk** (abajo, en *Assets*) para descargarlo.
           2. Ábrelo. Si Android lo pide, permite **Instalar apps desconocidas** para el navegador.
           3. Si aparece Play Protect, toca **Más detalles → Instalar de todas formas** (la app aún no está en Play Store).
-          4. Si ya tenías una versión anterior y dice *"La app no se instaló"*, desinstálala primero.
-             No se pierde nada: los datos están en el servidor; solo vuelves a iniciar sesión.
+          4. Si ya tienes CaféDirecto, se instala encima y conservas tu sesión. Desde la 3.3.0 la propia app
+             avisa cuando hay una versión nueva. Solo si venías de una versión anterior a la 3.3.0 y dice
+             *"La app no se instaló"*, desinstálala primero (tus datos están en el servidor).
 
           ## Entrar
 

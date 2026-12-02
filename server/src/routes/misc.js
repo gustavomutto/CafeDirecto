@@ -8,6 +8,7 @@ const { limit } = require('../ratelimit');
 const { h, str, otherLang, MIN } = require('../lib/http');
 const { privacyHtml } = require('../lib/privacy');
 const { regions } = require('../lib/catalog');
+const { versionInfo } = require('../services/appUpdate');
 
 const r = express.Router();
 
@@ -23,6 +24,12 @@ r.get('/catalog', (req, res) => {
   res.set('Cache-Control', 'public, max-age=300');
   res.json({ regions: regions() });
 });
+
+// Última versión de la app y mínima permitida (la app lo pregunta al abrirse para avisar).
+r.get('/app/version', h(async (req, res) => {
+  res.set('Cache-Control', 'public, max-age=300');
+  res.json(await versionInfo());
+}));
 
 r.get('/health', h(async (req, res) => {
   await q('SELECT 1');

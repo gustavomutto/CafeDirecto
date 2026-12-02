@@ -10,3 +10,4 @@ export 'market.dart';
 export 'public_profile.dart';
 export 'user.dart';
 export 'appearance.dart';
+export 'app_update.dart';

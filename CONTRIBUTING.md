@@ -48,16 +48,21 @@ flutter test
 
 Para que el equipo y los usuarios de prueba descarguen el APK con el enlace fijo del README:
 
-1. Sube el número en `mobile_app/pubspec.yaml` (por ejemplo `version: 3.1.1+6`), haz commit y súbelo a `gustavo`.
+1. Sube el número en `mobile_app/pubspec.yaml` (por ejemplo `version: 3.3.1+8`; el número después de `+`
+   siempre crece), haz commit y súbelo a `gustavo`.
 2. En GitHub: **Releases → Draft a new release**.
-   - *Choose a tag*: escribe `v3.1.1` y elige **Create new tag on publish**; *Target*: `gustavo`.
-   - Título `CaféDirecto v3.1.1` y, si quieres, las novedades (si lo dejas vacío se ponen las instrucciones de instalación).
+   - *Choose a tag*: `v3.3.1` (**igual** a la versión de `pubspec.yaml`; si no coincide, CI no publica) y
+     **Create new tag on publish**; *Target*: `gustavo`.
+   - Título `CaféDirecto v3.3.1` y, si quieres, las novedades.
    - **Publish release**.
-3. GitHub Actions compila, prueba y adjunta `CafeDirecto.apk` al Release (unos 10 minutos).
-   El enlace `releases/latest/download/CafeDirecto.apk` del README pasa a dar esa versión.
+3. GitHub Actions compila, prueba, **firma con la clave de lanzamiento** (secretos `ANDROID_KEYSTORE_*`,
+   ver `docs/PUBLICAR_EN_PLAY.md`) y adjunta `CafeDirecto.apk` al Release (unos 10 minutos).
+4. En menos de 15 minutos **todas las apps instaladas avisan** "Hay una versión nueva" (lo consultan en
+   `GET /app/version`). Como siempre va firmada con la misma clave, se instala encima, sin desinstalar.
 
-> Mientras no exista la clave de firma de Google Play (`docs/PUBLICAR_EN_PLAY.md`), cada APK se firma con una
-> clave temporal distinta: para actualizar, hay que desinstalar la versión anterior. Los datos no se pierden (están en el servidor).
+**Actualización obligatoria:** si una versión vieja ya no debe usarse (por ejemplo, cambió algo del servidor
+que la rompe), en Railway → *Variables* crea `APP_MIN_VERSION` con la versión mínima (por ejemplo `3.3.1`).
+Las apps por debajo muestran una pantalla que no deja seguir sin actualizar.
 
 ## Reglas del código
 
