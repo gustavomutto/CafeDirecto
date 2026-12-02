@@ -29,9 +29,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      # Versión fija de Flutter: así una versión nueva no rompe la revisión de un día para otro.
+      # (Flutter 3.50 marcó package:flutter/material.dart como obsoleto y el análisis estricto falló
+      # en todas las ramas.) Para subir de versión: cambiar aquí, correr flutter analyze y corregir.
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: '3.47.9'
           cache: true
       - run: echo "::notice::$(flutter --version | head -1)"
       - run: flutter pub get
