@@ -8,10 +8,17 @@ on:
     paths: ['mobile_app/**']
   release:
     types: [published]
+  # A mano (Actions → App Flutter → Run workflow). Con "release_tag" (p. ej. v3.3.0) vuelve a compilar
+  # y adjunta el APK a ese Release ya publicado (por si GitHub no disparó el evento de publicación).
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release existente al que adjuntar el APK (ej. v3.3.0); vacío = solo compilar'
+        required: false
+        default: ''
 
 concurrency:
-  group: flutter-${{ github.ref }}
+  group: flutter-${{ github.ref }}-${{ inputs.release_tag || github.event.release.tag_name || 'build' }}
   cancel-in-progress: true
 
 jobs:
@@ -20,11 +27,16 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: write # solo lo usa el paso "Publicar versión" (adjuntar el APK al Release)
+    env:
+      # Etiqueta del Release a publicar: la del evento o la indicada a mano (vacía = no se publica).
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag || '' }}
     defaults:
       run:
         working-directory: mobile_app
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.release_tag || github.ref }}
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -43,9 +55,9 @@ jobs:
       # Al publicar un Release, la etiqueta (v3.3.0) debe coincidir con la versión de pubspec.yaml:
       # el aviso de actualización de la app compara esa versión con la del Release.
       - name: Versión del Release
-        if: github.event_name == 'release'
+        if: env.RELEASE_TAG != ''
         env:
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ env.RELEASE_TAG }}
         run: |
           app=$(grep -E '^version:' pubspec.yaml | sed -E 's/version: *([0-9.]+).*/\1/')
           if [ "${TAG#v}" != "$app" ]; then
@@ -88,7 +100,6 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          EVENT: ${{ github.event_name }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > android/cafedirecto-release.jks
@@ -99,7 +110,7 @@ jobs:
               echo "storeFile=../cafedirecto-release.jks"
             } > android/key.properties
             echo "::notice title=Firma::APK firmado con la clave de lanzamiento"
-          elif [ "$EVENT" = "release" ]; then
+          elif [ -n "$RELEASE_TAG" ]; then
             echo "::error title=Firma::Faltan los secretos ANDROID_KEYSTORE_BASE64 y ANDROID_KEYSTORE_PASSWORD. Un Release no se publica con la clave de depuración."
             exit 1
           else
@@ -108,7 +119,7 @@ jobs:
 
       - name: Construir APK
         env:
-          REQUIRE_RELEASE_SIGNING: ${{ github.event_name == 'release' }}
+          REQUIRE_RELEASE_SIGNING: ${{ env.RELEASE_TAG != '' }}
         run: |
           set +e
           # --obfuscate: los nombres de clases y funciones de Dart no quedan legibles en el APK (H-03).
@@ -140,11 +151,11 @@ jobs:
       # se adjunta el APK. Enlace fijo para descargar siempre la última versión, sin cuenta de GitHub:
       #   https://github.com/<dueño>/<repo>/releases/latest/download/CafeDirecto.apk
       - name: Publicar versión en Releases
-        if: github.event_name == 'release'
+        if: env.RELEASE_TAG != ''
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ env.RELEASE_TAG }}
         run: |
           cp build/app/outputs/flutter-apk/app-release.apk CafeDirecto.apk
           cat > notas.md <<'EOF'
