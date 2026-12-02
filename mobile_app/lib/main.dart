@@ -44,6 +44,7 @@ Future<void> main() async {
   await deps.appearance.load(); // antes del primer cuadro, para no parpadear de claro a oscuro
   await deps.session.restore();
   unawaited(deps.catalog.load()); // regiones del servidor, sin hacer esperar el arranque
+  unawaited(deps.updates.check()); // ¿hay versión nueva? (avisa o, si es obligatoria, pide actualizar)
   deps.wireSession();
   AppLogger.i('App iniciada · sesión: ${deps.session.loggedIn ? 'usuario ${deps.session.user!.id}' : 'ninguna'}');
 

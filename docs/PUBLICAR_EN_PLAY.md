@@ -63,7 +63,12 @@ de cada versión (no se sube a GitHub): sin ella no se pueden leer los errores q
 Antes de publicar, agrega en Railway la variable `CONTACT_EMAIL` con el correo de contacto del equipo
 (aparece en la página de privacidad).
 
-## 5. Versión
+## 5. Versión y actualizaciones
+
+Mientras la app se reparta como APK (Releases de GitHub), la propia app avisa cuando hay una versión nueva
+(`GET /app/version`) y puede exigirla con `APP_MIN_VERSION` en Railway (ver `CONTRIBUTING.md`).
+En Google Play, las actualizaciones las instala la tienda sola; el aviso de la app sigue sirviendo
+para exigir una versión mínima.
 
 Sube `version:` en `mobile_app/pubspec.yaml` en cada publicación (por ejemplo `3.1.0+5` → `3.1.1+6`;
 el número después de `+` debe crecer siempre).

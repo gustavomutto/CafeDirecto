@@ -40,6 +40,20 @@ jobs:
       - run: echo "::notice::$(flutter --version | head -1)"
       - run: flutter pub get
 
+      # Al publicar un Release, la etiqueta (v3.3.0) debe coincidir con la versión de pubspec.yaml:
+      # el aviso de actualización de la app compara esa versión con la del Release.
+      - name: Versión del Release
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          app=$(grep -E '^version:' pubspec.yaml | sed -E 's/version: *([0-9.]+).*/\1/')
+          if [ "${TAG#v}" != "$app" ]; then
+            echo "::error title=Versión::La etiqueta $TAG no coincide con la versión de pubspec.yaml ($app). Sube la versión en pubspec.yaml o usa la etiqueta v$app."
+            exit 1
+          fi
+          echo "::notice title=Versión::$app"
+
       # Cada paso publica sus problemas en UNA anotación (se ve en el resumen de la ejecución
       # y por la API de GitHub), además del registro completo.
       - name: Análisis del código (errores, advertencias e infos)
@@ -139,8 +153,9 @@ jobs:
           1. Desde el celular, toca **CafeDirecto.apk** (abajo, en *Assets*) para descargarlo.
           2. Ábrelo. Si Android lo pide, permite **Instalar apps desconocidas** para el navegador.
           3. Si aparece Play Protect, toca **Más detalles → Instalar de todas formas** (la app aún no está en Play Store).
-          4. Si ya tenías una versión anterior y dice *"La app no se instaló"*, desinstálala primero.
-             No se pierde nada: los datos están en el servidor; solo vuelves a iniciar sesión.
+          4. Si ya tienes CaféDirecto, se instala encima y conservas tu sesión. Desde la 3.3.0 la propia app
+             avisa cuando hay una versión nueva. Solo si venías de una versión anterior a la 3.3.0 y dice
+             *"La app no se instaló"*, desinstálala primero (tus datos están en el servidor).
 
           ## Entrar
 
